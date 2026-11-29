@@ -1,0 +1,812 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Enterprise Quotation & Credit-ERP System</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Sarabun', sans-serif;
+      background-color: #f1f5f9;
+    }
+    @media print {
+      body {
+        background-color: #ffffff !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .print-container {
+        box-shadow: none !important;
+        border: none !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        width: 100% !important;
+        max-width: 100% !important;
+      }
+    }
+  </style>
+</head>
+<body class="text-slate-800 antialiased">
+
+  <!-- Top Navbar -->
+  <header class="bg-slate-900 text-white shadow-md no-print">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-lg bg-indigo-600 flex items-center justify-center font-bold text-lg shadow">
+          ERP
+        </div>
+        <div>
+          <h1 class="text-lg font-bold tracking-tight">Enterprise Quotation & Credit Control</h1>
+          <p class="text-xs text-slate-400">ระบบออกใบเสนอราคาอัจฉริยะ เชื่อมฐานข้อมูล CRM, Inventory ERP และ Credit Policy</p>
+        </div>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <button onclick="openDataModal()" class="px-3 py-2 text-xs font-medium bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-lg transition flex items-center gap-1.5">
+          <svg class="w-4 h-4 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4m0 5c0 2.21-3.582 4-8 4s-8-1.79-8-4"></path></svg>
+          ดูฐานข้อมูล ERP/CRM
+        </button>
+        <button onclick="resetQuotation()" class="px-3 py-2 text-xs font-medium bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-lg transition">
+          ล้างฟอร์มใหม่
+        </button>
+        <button onclick="window.print()" class="px-4 py-2 text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg shadow transition flex items-center gap-1.5">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"></path></svg>
+          พิมพ์ / บันทึก PDF
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+      <!-- Left Control Panel (No Print) -->
+      <div class="lg:col-span-5 space-y-5 no-print">
+        
+        <!-- 1. Customer Selection -->
+        <section class="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="text-sm font-bold text-slate-800 uppercase tracking-wider flex items-center gap-2">
+              <span class="w-6 h-6 rounded-full bg-indigo-100 text-indigo-700 text-xs flex items-center justify-center font-bold">1</span>
+              เลือกข้อมูลลูกค้า (CRM)
+            </h2>
+            <span id="customerStatusBadge" class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700">Active</span>
+          </div>
+
+          <label class="block text-xs font-medium text-slate-600 mb-1">บริษัท / ลูกค้า</label>
+          <select id="customerSelect" onchange="onCustomerChange()" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 bg-white">
+          </select>
+
+          <!-- Customer Financial Snapshot -->
+          <div id="customerSnapshot" class="mt-4 bg-slate-50 rounded-lg p-3.5 border border-slate-200/80 space-y-2 text-xs">
+            <div class="flex justify-between">
+              <span class="text-slate-500">กลุ่มอุตสาหกรรม / ผู้ติดต่อ:</span>
+              <span id="snapIndustryContact" class="font-medium text-slate-800">-</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-slate-500">ระดับสมาชิก (Tier) & เครดิตเทอม:</span>
+              <span id="snapTierTerm" class="font-semibold text-indigo-700">-</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-slate-500">วงเงินเครดิตทั้งหมด:</span>
+              <span id="snapCreditLimit" class="font-medium text-slate-800">0 บาท</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-slate-500">ยอดค้างชำระปัจจุบัน:</span>
+              <span id="snapOutstanding" class="font-medium text-slate-800">0 บาท</span>
+            </div>
+            <div class="flex justify-between border-t border-slate-200 pt-1.5">
+              <span class="text-slate-600 font-semibold">วงเงินคงเหลือที่ใช้ได้:</span>
+              <span id="snapAvailable" class="font-bold text-emerald-600">0 บาท</span>
+            </div>
+            <!-- Credit Progress Bar -->
+            <div class="pt-1">
+              <div class="flex justify-between text-[11px] mb-1">
+                <span class="text-slate-500">สัดส่วนการใช้เครดิต (รวมใบเสนอราคานี้)</span>
+                <span id="snapUtilPct" class="font-semibold">0%</span>
+              </div>
+              <div class="w-full bg-slate-200 rounded-full h-2 overflow-hidden">
+                <div id="snapUtilBar" class="bg-emerald-500 h-2 rounded-full transition-all duration-300" style="width: 0%"></div>
+              </div>
+            </div>
+            <div class="text-[11px] text-slate-500 pt-1">
+              <span class="font-semibold text-slate-600">เงื่อนไขพิเศษ:</span> <span id="snapCondition">-</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. Add Products from Inventory ERP -->
+        <section class="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
+          <h2 class="text-sm font-bold text-slate-800 uppercase tracking-wider flex items-center gap-2 mb-3">
+            <span class="w-6 h-6 rounded-full bg-indigo-100 text-indigo-700 text-xs flex items-center justify-center font-bold">2</span>
+            เพิ่มรายการสินค้า (Inventory ERP)
+          </h2>
+
+          <div class="space-y-3">
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">เลือกสินค้า / บริการ</label>
+              <select id="productSelect" onchange="onProductSelectChange()" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 bg-white">
+              </select>
+              <div id="productMeta" class="mt-1.5 flex items-center justify-between text-xs text-slate-500">
+                <span id="prodStockInfo">คงเหลือ: -</span>
+                <span id="prodLeadInfo">Lead time: -</span>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-medium text-slate-600 mb-1">จำนวน (หน่วย)</label>
+                <input type="number" id="qtyInput" value="1" min="1" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-slate-600 mb-1">ส่วนลดรายการ (%)</label>
+                <input type="number" id="itemDiscountInput" value="0" min="0" max="100" step="0.5" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              </div>
+            </div>
+
+            <button onclick="addLineItem()" class="w-full py-2.5 px-4 bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold rounded-lg transition flex items-center justify-center gap-1.5 shadow-sm">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
+              เพิ่มลงในใบเสนอราคา
+            </button>
+          </div>
+        </section>
+
+        <!-- 3. Quotation Settings & Policy Engine -->
+        <section class="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
+          <h2 class="text-sm font-bold text-slate-800 uppercase tracking-wider flex items-center gap-2 mb-3">
+            <span class="w-6 h-6 rounded-full bg-indigo-100 text-indigo-700 text-xs flex items-center justify-center font-bold">3</span>
+            ตั้งค่าเอกสาร & ส่วนลดท้ายบิล
+          </h2>
+
+          <div class="grid grid-cols-2 gap-3 text-sm">
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">เลขที่ใบเสนอราคา</label>
+              <input type="text" id="quoteNoInput" oninput="renderQuotation()" class="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">วันที่ออกเอกสาร</label>
+              <input type="date" id="quoteDateInput" oninput="renderQuotation()" class="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">ยืนยันราคาภายใน (วัน)</label>
+              <input type="number" id="validDaysInput" value="15" min="1" oninput="renderQuotation()" class="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">ส่วนลดเพิ่มเติมท้ายบิล (%)</label>
+              <input type="number" id="extraDiscountInput" value="0" min="0" max="100" step="0.5" oninput="renderQuotation()" class="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm" />
+            </div>
+          </div>
+
+          <div class="mt-3 flex items-center justify-between">
+            <label class="inline-flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer">
+              <input type="checkbox" id="vatCheckbox" checked onchange="renderQuotation()" class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
+              คิดภาษีมูลค่าเพิ่ม (VAT 7%)
+            </label>
+            <button onclick="applyMaxTierDiscount()" class="text-xs font-semibold text-indigo-600 hover:text-indigo-800 underline">
+              ใช้ส่วนลดสูงสุดตาม Tier อัตโนมัติ
+            </button>
+          </div>
+
+          <div class="mt-3">
+            <label class="block text-xs font-medium text-slate-600 mb-1">หมายเหตุในใบเสนอราคา</label>
+            <textarea id="notesInput" rows="2" oninput="renderQuotation()" class="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-xs" placeholder="ระบุเงื่อนไขการส่งมอบหรือหมายเหตุเพิ่มเติม..."></textarea>
+          </div>
+        </section>
+
+        <!-- Real-time Policy & Risk Alerts Box -->
+        <section id="complianceAlertsBox" class="space-y-2">
+        </section>
+
+      </div>
+
+      <!-- Right Live Quotation Preview (A4 Style) -->
+      <div class="lg:col-span-7">
+        <div class="bg-white rounded-xl shadow-md border border-slate-200 p-8 sm:p-10 print-container">
+          
+          <!-- Document Header -->
+          <div class="flex flex-col sm:flex-row justify-between items-start border-b-2 border-slate-800 pb-6 gap-4">
+            <div>
+              <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded bg-slate-900 text-white flex items-center justify-center font-bold text-sm">AI</div>
+                <div>
+                  <h2 class="text-lg font-bold text-slate-900 leading-tight">บริษัท เอ็นเตอร์ไพรส์ เอไอ โซลูชั่นส์ จำกัด</h2>
+                  <p class="text-xs text-slate-500">Enterprise AI & Robotics Solutions Co., Ltd.</p>
+                </div>
+              </div>
+              <p class="text-xs text-slate-500 mt-2 leading-relaxed">
+                เลขที่ 99 อาคารไซเบอร์เวิลด์ ถนนรัชดาภิเษก แขวงห้วยขวาง เขตห้วยขวาง กรุงเทพฯ 10310<br>
+                เลขประจำตัวผู้เสียภาษี: 0105568001234 | โทร: 02-123-4567 | อีเมล: sales@enterprise-ai.co.th
+              </p>
+            </div>
+            <div class="sm:text-right">
+              <h1 class="text-2xl font-bold text-indigo-700 tracking-wide">ใบเสนอราคา</h1>
+              <p class="text-xs font-semibold text-slate-400 uppercase tracking-widest">QUOTATION</p>
+              <div class="mt-3 text-xs space-y-1">
+                <p><span class="text-slate-500">เลขที่เอกสาร:</span> <strong id="docQuoteNo" class="text-slate-800">-</strong></p>
+                <p><span class="text-slate-500">วันที่เอกสาร:</span> <strong id="docQuoteDate" class="text-slate-800">-</strong></p>
+                <p><span class="text-slate-500">ยืนยันราคาถึง:</span> <strong id="docValidUntil" class="text-slate-800">-</strong></p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Customer Info & Payment Terms -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-6 py-5 border-b border-slate-200 text-xs">
+            <div class="bg-slate-50 p-4 rounded-lg border border-slate-100">
+              <p class="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1">เสนอราคาให้แก่ (Customer)</p>
+              <p id="docCompanyName" class="text-sm font-bold text-slate-900">-</p>
+              <p class="text-slate-600 mt-1">รหัสลูกค้า: <span id="docCustomerId" class="font-medium">-</span> | กลุ่มธุรกิจ: <span id="docIndustry" class="font-medium">-</span></p>
+              <p class="text-slate-600 mt-0.5">ผู้ติดต่อ: <span id="docContactPerson" class="font-medium text-slate-800">-</span></p>
+            </div>
+            <div class="bg-slate-50 p-4 rounded-lg border border-slate-100">
+              <p class="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1">เงื่อนไขทางการค้า (Commercial Terms)</p>
+              <p class="text-slate-600">ระดับสมาชิก (Customer Tier): <span id="docTier" class="font-bold text-indigo-700">-</span></p>
+              <p class="text-slate-600 mt-1">เงื่อนไขการชำระเงิน: <span id="docCreditTerm" class="font-bold text-slate-800">-</span></p>
+              <p class="text-slate-600 mt-1">สถานะอนุมัติระบบ: <span id="docApprovalStatus" class="font-semibold text-emerald-700">-</span></p>
+            </div>
+          </div>
+
+          <!-- Line Items Table -->
+          <div class="mt-6 overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-900 text-white text-xs">
+                  <th class="py-2.5 px-3 rounded-tl-lg w-10 text-center">#</th>
+                  <th class="py-2.5 px-3">รหัส / รายการสินค้า</th>
+                  <th class="py-2.5 px-3 text-center w-16">จำนวน</th>
+                  <th class="py-2.5 px-3 text-right w-28">ราคา/หน่วย</th>
+                  <th class="py-2.5 px-3 text-right w-20">ส่วนลด</th>
+                  <th class="py-2.5 px-3 text-right w-32 rounded-tr-lg">จำนวนเงิน (บาท)</th>
+                  <th class="py-2.5 px-2 w-8 no-print"></th>
+                </tr>
+              </thead>
+              <tbody id="quoteTableBody" class="divide-y divide-slate-200 text-xs">
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Totals & Summary -->
+          <div class="mt-6 flex flex-col sm:flex-row justify-between items-start gap-6">
+            <div class="w-full sm:w-1/2 text-xs text-slate-600 space-y-2">
+              <div class="p-3 bg-slate-50 rounded-lg border border-slate-200/70">
+                <p class="font-bold text-slate-700 mb-1">หมายเหตุและเงื่อนไขการส่งมอบ:</p>
+                <p id="docNotes" class="whitespace-pre-line text-slate-600 leading-relaxed">-</p>
+              </div>
+              <p id="docBahtText" class="font-semibold text-slate-800 bg-indigo-50/70 px-3 py-2 rounded border border-indigo-100">
+                (ศูนย์บาทถ้วน)
+              </p>
+            </div>
+
+            <div class="w-full sm:w-5/12 space-y-2 text-xs">
+              <div class="flex justify-between py-1 text-slate-600">
+                <span>รวมเป็นเงิน (Subtotal)</span>
+                <span id="sumSubtotal" class="font-medium text-slate-900">0.00</span>
+              </div>
+              <div class="flex justify-between py-1 text-slate-600">
+                <span>ส่วนลดรวม (Total Discount)</span>
+                <span id="sumDiscount" class="font-medium text-rose-600">-0.00</span>
+              </div>
+              <div class="flex justify-between py-1 text-slate-600 border-t border-slate-200 pt-1.5">
+                <span>ยอดหลังหักส่วนลด (Net Amount)</span>
+                <span id="sumNet" class="font-semibold text-slate-900">0.00</span>
+              </div>
+              <div class="flex justify-between py-1 text-slate-600">
+                <span>ภาษีมูลค่าเพิ่ม 7% (VAT)</span>
+                <span id="sumVat" class="font-medium text-slate-900">0.00</span>
+              </div>
+              <div class="flex justify-between py-2.5 px-3 bg-slate-900 text-white rounded-lg text-sm font-bold mt-2">
+                <span>จำนวนเงินสุทธิ (Grand Total)</span>
+                <span id="sumGrandTotal">0.00 บาท</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Signature Section -->
+          <div class="mt-12 pt-6 border-t border-slate-200 grid grid-cols-2 gap-8 text-center text-xs text-slate-600">
+            <div>
+              <div class="h-14 border-b border-dashed border-slate-400 w-48 mx-auto mb-2"></div>
+              <p class="font-semibold text-slate-800">ผู้เสนอราคา (Authorized Sales)</p>
+              <p class="text-[11px] text-slate-400 mt-0.5">วันที่ ........../........../..........</p>
+            </div>
+            <div>
+              <div class="h-14 border-b border-dashed border-slate-400 w-48 mx-auto mb-2"></div>
+              <p class="font-semibold text-slate-800">ผู้อนุมัติสั่งซื้อ (Customer Acceptance)</p>
+              <p class="text-[11px] text-slate-400 mt-0.5">ประทับตราบริษัท (ถ้ามี) และลงนาม</p>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <!-- Database Viewer Modal -->
+  <div id="dataModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs hidden items-center justify-center z-50 p-4 no-print">
+    <div class="bg-white rounded-2xl shadow-xl max-w-4xl w-full max-h-[85vh] flex flex-col overflow-hidden">
+      <div class="px-6 py-4 bg-slate-900 text-white flex justify-between items-center">
+        <div>
+          <h3 class="font-bold text-base">ฐานข้อมูลอ้างอิง Master Enterprise ERP/CRM</h3>
+          <p class="text-xs text-slate-400">ข้อมูลจากไฟล์ Master_Enterprise_ERP_CRM_MCP_Database(1).xlsx</p>
+        </div>
+        <button onclick="closeDataModal()" class="text-slate-400 hover:text-white text-xl font-bold px-2">&times;</button>
+      </div>
+      <div class="p-6 overflow-y-auto space-y-6 text-xs">
+        <div>
+          <h4 class="font-bold text-sm text-slate-800 mb-2">1. นโยบายเครดิตและส่วนลด (Credit_Policy)</h4>
+          <div class="overflow-x-auto border border-slate-200 rounded-lg">
+            <table class="w-full text-left" id="modalPolicyTable"></table>
+          </div>
+        </div>
+        <div>
+          <h4 class="font-bold text-sm text-slate-800 mb-2">2. คลังสินค้า ERP (Inventory_ERP)</h4>
+          <div class="overflow-x-auto border border-slate-200 rounded-lg">
+            <table class="w-full text-left" id="modalInventoryTable"></table>
+          </div>
+        </div>
+        <div>
+          <h4 class="font-bold text-sm text-slate-800 mb-2">3. ประวัติคำสั่งซื้อล่าสุด (Orders_History)</h4>
+          <div class="overflow-x-auto border border-slate-200 rounded-lg">
+            <table class="w-full text-left" id="modalOrdersTable"></table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Embedded Master Database from Excel
+    const DB = {
+      customers: [{"customer_id": "CUST-101", "company_name": "บริษัท สยามโลจิสติกส์ โซลูชั่นส์ จำกัด", "industry": "Logistics", "contact_person": "คุณสมชาย วงศ์สวัสดิ์", "tier": "Gold", "credit_limit_thb": 1500000, "outstanding_balance_thb": 250000, "status": "Active"}, {"customer_id": "CUST-102", "company_name": "ห้างหุ้นส่วนจำกัด บางกอกรีเทล มาร์ท", "industry": "Retail", "contact_person": "คุณวิไลลักษณ์ เจริญพร", "tier": "Silver", "credit_limit_thb": 500000, "outstanding_balance_thb": 480000, "status": "Warning (Near Limit)"}, {"customer_id": "CUST-103", "company_name": "บริษัท ไทยอินโนเวทีฟ เฮลท์แคร์ จำกัด", "industry": "Healthcare", "contact_person": "นพ.ธนินท์ พงษ์ศิริ", "tier": "Platinum", "credit_limit_thb": 5000000, "outstanding_balance_thb": 1200000, "status": "Active"}, {"customer_id": "CUST-104", "company_name": "โรงสีข้าวเพิ่มพูนพานิชย์", "industry": "Agriculture", "contact_person": "คุณประสิทธิ์ อุดมผล", "tier": "Bronze", "credit_limit_thb": 200000, "outstanding_balance_thb": 0, "status": "Active"}, {"customer_id": "CUST-105", "company_name": "บริษัท ฟิวเจอร์เทค สตูดิโอ จำกัด", "industry": "IT & Software", "contact_person": "คุณศิริพร สุขเกษม", "tier": "Silver", "credit_limit_thb": 600000, "outstanding_balance_thb": 650000, "status": "Suspended (Exceeded)"}, {"customer_id": "CUST-106", "company_name": "หจก. รวยรุ่งเรือง", "industry": "Agriculture", "contact_person": "คุณนพดล ลีลารุ่งเรือง", "tier": "Gold", "credit_limit_thb": 2550000, "outstanding_balance_thb": 250000, "status": "Active"}],
+      inventory: [{"sku_id": "SKU-SRV-01", "product_name": "Enterprise AI Server Rack X-200", "category": "Hardware", "unit_price_thb": 380000, "stock_qty": 8, "reorder_point": 3, "lead_time_days": 14}, {"sku_id": "SKU-IOT-05", "product_name": "Industrial IoT Sensor Gateway Pro", "category": "IoT & Sensors", "unit_price_thb": 12500, "stock_qty": 45, "reorder_point": 15, "lead_time_days": 7}, {"sku_id": "SKU-SFT-10", "product_name": "Warehouse Flow AI License (Annual)", "category": "Software", "unit_price_thb": 85000, "stock_qty": 999, "reorder_point": 0, "lead_time_days": 1}, {"sku_id": "SKU-RBT-02", "product_name": "Autonomous Mobile Robot AGV-500", "category": "Robotics", "unit_price_thb": 540000, "stock_qty": 2, "reorder_point": 2, "lead_time_days": 30}, {"sku_id": "SKU-SEC-08", "product_name": "Edge AI Security Camera 4K (Thermal)", "category": "Hardware", "unit_price_thb": 24900, "stock_qty": 0, "reorder_point": 10, "lead_time_days": 21}],
+      creditPolicy: [{"tier": "Platinum", "max_discount_pct": 0.15, "credit_term_days": "60 Days", "special_condition": "Unlimited orders under credit limit"}, {"tier": "Gold", "max_discount_pct": 0.1, "credit_term_days": "45 Days", "special_condition": "Requires VP approval if discount > 10%"}, {"tier": "Silver", "max_discount_pct": 0.05, "credit_term_days": "30 Days", "special_condition": "Requires Sales Manager approval if balance > 80%"}, {"tier": "Bronze", "max_discount_pct": 0.0, "credit_term_days": "Cash On Delivery", "special_condition": "No credit term allowed"}],
+      ordersHistory: [{"order_id": "ORD-2026-0891", "customer_id": "CUST-101", "sku_id": "SKU-IOT-05", "qty": 10, "total_amount_thb": 125000, "order_date": "2026-08-15", "fulfillment_status": "Delivered"}, {"order_id": "ORD-2026-0912", "customer_id": "CUST-103", "sku_id": "SKU-SRV-01", "qty": 2, "total_amount_thb": 760000, "order_date": "2026-09-02", "fulfillment_status": "Delivered"}, {"order_id": "ORD-2026-0944", "customer_id": "CUST-102", "sku_id": "SKU-SFT-10", "qty": 1, "total_amount_thb": 85000, "order_date": "2026-09-18", "fulfillment_status": "Delivered"}, {"order_id": "ORD-2026-0980", "customer_id": "CUST-101", "sku_id": "SKU-RBT-02", "qty": 1, "total_amount_thb": 540000, "order_date": "2026-09-28", "fulfillment_status": "Processing"}]
+    };
+
+    let quoteItems = [];
+
+    function formatCurrency(num) {
+      return Number(num || 0).toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function formatInt(num) {
+      return Number(num || 0).toLocaleString('th-TH');
+    }
+
+    function getPolicyByTier(tier) {
+      return DB.creditPolicy.find(p => p.tier === tier) || { tier: tier, max_discount_pct: 0, credit_term_days: 'Cash On Delivery', special_condition: '-' };
+    }
+
+    function getSelectedCustomer() {
+      const id = document.getElementById('customerSelect').value;
+      return DB.customers.find(c => c.customer_id === id) || DB.customers[0];
+    }
+
+    function initApp() {
+      // Populate Customers
+      const custSelect = document.getElementById('customerSelect');
+      custSelect.innerHTML = DB.customers.map(c => 
+        `<option value="${c.customer_id}">${c.customer_id} - ${c.company_name} (${c.tier})</option>`
+      ).join('');
+
+      // Populate Products
+      const prodSelect = document.getElementById('productSelect');
+      prodSelect.innerHTML = DB.inventory.map(p => {
+        const stockTag = p.stock_qty === 0 ? ' [สินค้าหมด - Lead ' + p.lead_time_days + ' วัน]' : 
+                         (p.stock_qty <= p.reorder_point ? ' [เหลือน้อย: ' + p.stock_qty + ']' : ' [คงเหลือ: ' + p.stock_qty + ']');
+        return `<option value="${p.sku_id}">${p.sku_id} : ${p.product_name} (${formatInt(p.unit_price_thb)} บ.)${stockTag}</option>`;
+      }).join('');
+
+      // Set default quote number and date
+      const today = new Date().toISOString().split('T')[0];
+      document.getElementById('quoteDateInput').value = today;
+      document.getElementById('quoteNoInput').value = 'QT-2026-' + String(Math.floor(1000 + Math.random() * 9000));
+      document.getElementById('notesInput').value = '1. ราคาดังกล่าวยังไม่รวมค่าติดตั้งหน้างาน (ถ้ามี)
+2. กำหนดส่งมอบสินค้าตามระยะเวลา Lead Time ของแต่ละรายการหลังได้รับใบสั่งซื้อ (PO)';
+
+      // Default sample item
+      quoteItems = [
+        { sku_id: 'SKU-SRV-01', qty: 1, discount_pct: 5 },
+        { sku_id: 'SKU-IOT-05', qty: 5, discount_pct: 5 }
+      ];
+
+      onProductSelectChange();
+      onCustomerChange();
+      populateModalTables();
+    }
+
+    function onProductSelectChange() {
+      const sku = document.getElementById('productSelect').value;
+      const prod = DB.inventory.find(p => p.sku_id === sku);
+      if (!prod) return;
+
+      const stockEl = document.getElementById('prodStockInfo');
+      if (prod.stock_qty === 0) {
+        stockEl.innerHTML = `<span class="text-rose-600 font-semibold">คงเหลือในคลัง: 0 หน่วย (Out of Stock)</span>`;
+      } else if (prod.stock_qty <= prod.reorder_point) {
+        stockEl.innerHTML = `<span class="text-amber-600 font-semibold">คงเหลือในคลัง: ${prod.stock_qty} หน่วย (ถึงจุดสั่งซื้อซ้ำ)</span>`;
+      } else {
+        stockEl.innerHTML = `<span class="text-emerald-600 font-medium">คงเหลือในคลัง: ${formatInt(prod.stock_qty)} หน่วย</span>`;
+      }
+      document.getElementById('prodLeadInfo').textContent = `Lead time: ${prod.lead_time_days} วัน`;
+    }
+
+    function onCustomerChange() {
+      const cust = getSelectedCustomer();
+      const policy = getPolicyByTier(cust.tier);
+      document.getElementById('itemDiscountInput').value = (policy.max_discount_pct * 100);
+      renderQuotation();
+    }
+
+    function applyMaxTierDiscount() {
+      const cust = getSelectedCustomer();
+      const policy = getPolicyByTier(cust.tier);
+      const maxPct = policy.max_discount_pct * 100;
+      quoteItems = quoteItems.map(item => ({ ...item, discount_pct: maxPct }));
+      document.getElementById('extraDiscountInput').value = 0;
+      renderQuotation();
+    }
+
+    function addLineItem() {
+      const sku = document.getElementById('productSelect').value;
+      const qty = Math.max(1, parseInt(document.getElementById('qtyInput').value) || 1);
+      const discount_pct = Math.min(100, Math.max(0, parseFloat(document.getElementById('itemDiscountInput').value) || 0));
+
+      const existingIdx = quoteItems.findIndex(i => i.sku_id === sku && i.discount_pct === discount_pct);
+      if (existingIdx > -1) {
+        quoteItems[existingIdx].qty += qty;
+      } else {
+        quoteItems.push({ sku_id: sku, qty, discount_pct });
+      }
+      renderQuotation();
+    }
+
+    function updateItemQty(idx, val) {
+      const q = Math.max(1, parseInt(val) || 1);
+      quoteItems[idx].qty = q;
+      renderQuotation();
+    }
+
+    function updateItemDiscount(idx, val) {
+      const d = Math.min(100, Math.max(0, parseFloat(val) || 0));
+      quoteItems[idx].discount_pct = d;
+      renderQuotation();
+    }
+
+    function removeItem(idx) {
+      quoteItems.splice(idx, 1);
+      renderQuotation();
+    }
+
+    function resetQuotation() {
+      quoteItems = [];
+      document.getElementById('extraDiscountInput').value = 0;
+      document.getElementById('quoteNoInput').value = 'QT-2026-' + String(Math.floor(1000 + Math.random() * 9000));
+      renderQuotation();
+    }
+
+    function renderQuotation() {
+      const cust = getSelectedCustomer();
+      const policy = getPolicyByTier(cust.tier);
+      const extraDiscPct = Math.min(100, Math.max(0, parseFloat(document.getElementById('extraDiscountInput').value) || 0));
+      const includeVat = document.getElementById('vatCheckbox').checked;
+
+      // Render Line Items & Compute Totals
+      const tbody = document.getElementById('quoteTableBody');
+      let subtotal = 0;
+      let lineDiscounts = 0;
+      let stockAlerts = [];
+      let maxItemDiscountPct = 0;
+
+      if (quoteItems.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-slate-400">ยังไม่มีรายการสินค้า กรุณาเพิ่มรายการจากแผงควบคุมด้านซ้าย</td></tr>`;
+      } else {
+        tbody.innerHTML = quoteItems.map((item, idx) => {
+          const prod = DB.inventory.find(p => p.sku_id === item.sku_id);
+          const rawTotal = prod.unit_price_thb * item.qty;
+          const discAmt = rawTotal * (item.discount_pct / 100);
+          const lineNet = rawTotal - discAmt;
+
+          subtotal += rawTotal;
+          lineDiscounts += discAmt;
+          if (item.discount_pct > maxItemDiscountPct) maxItemDiscountPct = item.discount_pct;
+
+          // Stock check
+          let stockWarningTag = '';
+          if (prod.stock_qty === 0) {
+            stockAlerts.push(`สินค้า <strong>${prod.sku_id} (${prod.product_name})</strong> ปัจจุบันไม่มีสต็อกในคลัง (0 หน่วย) ต้องรอผลิต/นำเข้า ${prod.lead_time_days} วัน`);
+            stockWarningTag = `<span class="inline-block mt-1 px-1.5 py-0.5 text-[10px] bg-rose-100 text-rose-700 rounded font-medium">Out of Stock (Lead ${prod.lead_time_days}d)</span>`;
+          } else if (item.qty > prod.stock_qty) {
+            stockAlerts.push(`สินค้า <strong>${prod.sku_id}</strong> สั่งซื้อ ${item.qty} หน่วย แต่ในคลังมีเพียง ${prod.stock_qty} หน่วย (ขาดอีก ${item.qty - prod.stock_qty} หน่วย, Lead time ${prod.lead_time_days} วัน)`);
+            stockWarningTag = `<span class="inline-block mt-1 px-1.5 py-0.5 text-[10px] bg-amber-100 text-amber-800 rounded font-medium">สต็อกไม่พอ (มี ${prod.stock_qty})</span>`;
+          } else if (prod.sku_id === 'SKU-RBT-02' && prod.stock_qty <= 2) {
+            stockAlerts.push(`สินค้า <strong>${prod.sku_id}</strong> คงเหลือเพียง ${prod.stock_qty} หน่วย (มีคำสั่งซื้อค้างส่ง ORD-2026-0980 จำนวน 1 หน่วย)`);
+          }
+
+          return `
+            <tr class="hover:bg-slate-50/80">
+              <td class="py-3 px-3 text-center text-slate-500">${idx + 1}</td>
+              <td class="py-3 px-3">
+                <div class="font-semibold text-slate-800">${prod.product_name}</div>
+                <div class="text-[11px] text-slate-500">SKU: ${prod.sku_id} | หมวดหมู่: ${prod.category}</div>
+                ${stockWarningTag}
+              </td>
+              <td class="py-3 px-3 text-center">
+                <input type="number" min="1" value="${item.qty}" onchange="updateItemQty(${idx}, this.value)" class="w-14 text-center border border-slate-300 rounded py-0.5 text-xs no-print" />
+                <span class="hidden print:inline">${formatInt(item.qty)}</span>
+              </td>
+              <td class="py-3 px-3 text-right text-slate-700">${formatCurrency(prod.unit_price_thb)}</td>
+              <td class="py-3 px-3 text-right">
+                <input type="number" min="0" max="100" step="0.5" value="${item.discount_pct}" onchange="updateItemDiscount(${idx}, this.value)" class="w-14 text-right border border-slate-300 rounded py-0.5 text-xs no-print" />
+                <span class="no-print">%</span>
+                <span class="hidden print:inline">${item.discount_pct}%</span>
+              </td>
+              <td class="py-3 px-3 text-right font-semibold text-slate-900">${formatCurrency(lineNet)}</td>
+              <td class="py-3 px-2 text-center no-print">
+                <button onclick="removeItem(${idx})" class="text-slate-400 hover:text-rose-600 font-bold" title="ลบรายการ">&times;</button>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      const afterLineDisc = subtotal - lineDiscounts;
+      const extraDiscAmt = afterLineDisc * (extraDiscPct / 100);
+      const totalDiscount = lineDiscounts + extraDiscAmt;
+      const netAmount = subtotal - totalDiscount;
+      const vatAmount = includeVat ? netAmount * 0.07 : 0;
+      const grandTotal = netAmount + vatAmount;
+
+      // Effective discount percentage
+      const effectiveDiscPct = subtotal > 0 ? (totalDiscount / subtotal) * 100 : 0;
+
+      // Update Totals UI
+      document.getElementById('sumSubtotal').textContent = formatCurrency(subtotal);
+      document.getElementById('sumDiscount').textContent = '-' + formatCurrency(totalDiscount);
+      document.getElementById('sumNet').textContent = formatCurrency(netAmount);
+      document.getElementById('sumVat').textContent = formatCurrency(vatAmount);
+      document.getElementById('sumGrandTotal').textContent = formatCurrency(grandTotal) + ' บาท';
+      document.getElementById('docBahtText').textContent = '(' + ThaiBahtText(grandTotal) + ')';
+
+      // Update Document Header & Customer Info
+      document.getElementById('docQuoteNo').textContent = document.getElementById('quoteNoInput').value || '-';
+      const qDateStr = document.getElementById('quoteDateInput').value;
+      document.getElementById('docQuoteDate').textContent = formatThaiDate(qDateStr);
+
+      const validDays = parseInt(document.getElementById('validDaysInput').value) || 15;
+      if (qDateStr) {
+        const d = new Date(qDateStr);
+        d.setDate(d.getDate() + validDays);
+        document.getElementById('docValidUntil').textContent = formatThaiDate(d.toISOString().split('T')[0]) + ` (${validDays} วัน)`;
+      }
+
+      document.getElementById('docCompanyName').textContent = cust.company_name;
+      document.getElementById('docCustomerId').textContent = cust.customer_id;
+      document.getElementById('docIndustry').textContent = cust.industry;
+      document.getElementById('docContactPerson').textContent = cust.contact_person;
+      document.getElementById('docTier').textContent = `${cust.tier} (ส่วนลดสูงสุด ${policy.max_discount_pct * 100}%)`;
+      document.getElementById('docCreditTerm').textContent = policy.credit_term_days;
+      document.getElementById('docNotes').textContent = document.getElementById('notesInput').value || '-';
+
+      // Update Customer Snapshot Panel
+      const statusBadge = document.getElementById('customerStatusBadge');
+      statusBadge.textContent = cust.status;
+      if (cust.status.includes('Suspended')) {
+        statusBadge.className = 'text-xs font-semibold px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-700';
+      } else if (cust.status.includes('Warning')) {
+        statusBadge.className = 'text-xs font-semibold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800';
+      } else {
+        statusBadge.className = 'text-xs font-semibold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700';
+      }
+
+      const availableCredit = cust.credit_limit_thb - cust.outstanding_balance_thb;
+      const projectedBalance = cust.outstanding_balance_thb + grandTotal;
+      const projectedUtilPct = cust.credit_limit_thb > 0 ? (projectedBalance / cust.credit_limit_thb) * 100 : 0;
+
+      document.getElementById('snapIndustryContact').textContent = `${cust.industry} / ${cust.contact_person}`;
+      document.getElementById('snapTierTerm').textContent = `${cust.tier} • ${policy.credit_term_days}`;
+      document.getElementById('snapCreditLimit').textContent = formatInt(cust.credit_limit_thb) + ' บาท';
+      document.getElementById('snapOutstanding').textContent = formatInt(cust.outstanding_balance_thb) + ' บาท';
+      
+      const availEl = document.getElementById('snapAvailable');
+      availEl.textContent = formatInt(availableCredit) + ' บาท';
+      availEl.className = availableCredit <= 0 ? 'font-bold text-rose-600' : (availableCredit < 50000 ? 'font-bold text-amber-600' : 'font-bold text-emerald-600');
+
+      document.getElementById('snapUtilPct').textContent = projectedUtilPct.toFixed(1) + '%';
+      const barEl = document.getElementById('snapUtilBar');
+      barEl.style.width = Math.min(100, Math.max(0, projectedUtilPct)) + '%';
+      barEl.className = projectedUtilPct > 100 ? 'bg-rose-600 h-2 rounded-full transition-all' :
+                        (projectedUtilPct > 80 ? 'bg-amber-500 h-2 rounded-full transition-all' : 'bg-emerald-500 h-2 rounded-full transition-all');
+      document.getElementById('snapCondition').textContent = policy.special_condition;
+
+      // Evaluate Policy & Credit Compliance Rules
+      const alerts = [];
+      let approvalLabel = 'ผ่านเกณฑ์อนุมัติอัตโนมัติ (Auto-Approved)';
+      let approvalColor = 'text-emerald-700';
+
+      if (cust.status.includes('Suspended') || cust.outstanding_balance_thb > cust.credit_limit_thb) {
+        alerts.push({
+          type: 'danger',
+          title: 'ระงับวงเงินเครดิต (Account Suspended / Exceeded)',
+          desc: `ลูกค้ามียอดค้างชำระ ${formatInt(cust.outstanding_balance_thb)} บ. เกินวงเงิน ${formatInt(cust.credit_limit_thb)} บ. ห้ามเปิดบิลเครดิตจนกว่าจะชำระหนี้คงค้าง`
+        });
+        approvalLabel = 'ถูกระงับสิทธิ์เครดิต (Suspended - ต้องชำระยอดค้างก่อน)';
+        approvalColor = 'text-rose-600';
+      } else if (cust.tier === 'Bronze' && grandTotal > 0) {
+        alerts.push({
+          type: 'info',
+          title: 'เงื่อนไขเงินสด (Cash On Delivery Only)',
+          desc: `ลูกค้ากลุ่ม Bronze ไม่อนุญาตให้ใช้วงเงินเครดิต ต้องชำระเงินสด/โอนเงินเต็มจำนวน ${formatCurrency(grandTotal)} บาท ณ วันส่งมอบ`
+        });
+        approvalLabel = 'อนุมัติเฉพาะเงื่อนไขเงินสด (COD Only)';
+        approvalColor = 'text-indigo-700';
+      } else if (projectedBalance > cust.credit_limit_thb) {
+        alerts.push({
+          type: 'danger',
+          title: 'ยอดรวมเกินวงเงินเครดิต (Credit Limit Exceeded)',
+          desc: `ยอดค้างเดิม (${formatInt(cust.outstanding_balance_thb)} บ.) + ใบเสนอราคานี้ (${formatCurrency(grandTotal)} บ.) = ${formatCurrency(projectedBalance)} บ. เกินวงเงิน ${formatInt(cust.credit_limit_thb)} บ.`
+        });
+        approvalLabel = 'เกินวงเงินเครดิต (ต้องขออนุมัติขยายวงเงินหรือเก็บมัดจำส่วนต่าง)';
+        approvalColor = 'text-rose-600';
+      } else if (cust.tier === 'Silver' && projectedUtilPct > 80) {
+        alerts.push({
+          type: 'warning',
+          title: 'ต้องขออนุมัติจาก Sales Manager (Silver > 80% Limit)',
+          desc: `สัดส่วนการใช้เครดิตรวมอยู่ที่ ${projectedUtilPct.toFixed(1)}% ซึ่งเกินเกณฑ์ 80% ของระดับ Silver`
+        });
+        approvalLabel = 'รอการอนุมัติจาก Sales Manager (Balance > 80%)';
+        approvalColor = 'text-amber-700';
+      }
+
+      // Discount Policy Check
+      const maxAllowedPct = policy.max_discount_pct * 100;
+      if (effectiveDiscPct > maxAllowedPct + 0.01 || maxItemDiscountPct > maxAllowedPct + 0.01) {
+        const approver = cust.tier === 'Gold' ? 'VP (Vice President)' : 'ผู้บริหารฝ่ายขาย';
+        alerts.push({
+          type: 'warning',
+          title: `ส่วนลดเกินสิทธิ์ระดับ ${cust.tier} (สูงสุด ${maxAllowedPct}%)`,
+          desc: `มีการให้ส่วนลดสูงสุด ${Math.max(effectiveDiscPct, maxItemDiscountPct).toFixed(1)}% ต้องขออนุมัติจาก ${approver} ตามนโยบาย`
+        });
+        if (!approvalLabel.includes('ระงับ') && !approvalLabel.includes('เกินวงเงิน')) {
+          approvalLabel = `รออนุมัติส่วนลดพิเศษ (${approver})`;
+          approvalColor = 'text-amber-700';
+        }
+      }
+
+      // Stock Alerts
+      stockAlerts.forEach(msg => {
+        alerts.push({
+          type: 'warning',
+          title: 'แจ้งเตือนสต็อกสินค้า (Inventory ERP)',
+          desc: msg
+        });
+      });
+
+      const docAppEl = document.getElementById('docApprovalStatus');
+      docAppEl.textContent = approvalLabel;
+      docAppEl.className = `font-semibold ${approvalColor}`;
+
+      // Render Alerts Box
+      const alertBox = document.getElementById('complianceAlertsBox');
+      if (alerts.length === 0) {
+        alertBox.innerHTML = `
+          <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-4 flex items-start gap-3">
+            <div class="w-6 h-6 rounded-full bg-emerald-600 text-white flex items-center justify-center text-xs font-bold shrink-0 mt-0.5">&#10003;</div>
+            <div class="text-xs">
+              <p class="font-bold text-emerald-900">ผ่านเงื่อนไขเครดิตและสต็อกสินค้าครบถ้วน</p>
+              <p class="text-emerald-700 mt-0.5">สามารถออกใบเสนอราคาและดำเนินการเปิดใบสั่งขายได้ทันที</p>
+            </div>
+          </div>
+        `;
+      } else {
+        alertBox.innerHTML = alerts.map(a => {
+          const styles = a.type === 'danger'
+            ? 'bg-rose-50 border-rose-200 text-rose-900 icon-bg-rose-600'
+            : (a.type === 'warning'
+              ? 'bg-amber-50 border-amber-200 text-amber-900 icon-bg-amber-500'
+              : 'bg-indigo-50 border-indigo-200 text-indigo-900 icon-bg-indigo-600');
+          const badgeColor = a.type === 'danger' ? 'bg-rose-600' : (a.type === 'warning' ? 'bg-amber-500' : 'bg-indigo-600');
+          return `
+            <div class="${styles} border rounded-xl p-3.5 flex items-start gap-3">
+              <div class="w-5 h-5 rounded-full ${badgeColor} text-white flex items-center justify-center text-xs font-bold shrink-0 mt-0.5">!</div>
+              <div class="text-xs">
+                <p class="font-bold">${a.title}</p>
+                <p class="opacity-90 mt-0.5 leading-relaxed">${a.desc}</p>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+    }
+
+    function formatThaiDate(isoStr) {
+      if (!isoStr) return '-';
+      const months = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+      const [y, m, d] = isoStr.split('-');
+      return `${parseInt(d)} ${months[parseInt(m) - 1]} ${parseInt(y) + 543}`;
+    }
+
+    // Convert Number to Thai Baht Text
+    function ThaiBahtText(amount) {
+      amount = Number(amount || 0).toFixed(2);
+      const [integerPart, decimalPart] = amount.split('.');
+      const digits = ['ศูนย์', 'หนึ่ง', 'สอง', 'สาม', 'สี่', 'ห้า', 'หก', 'เจ็ด', 'แปด', 'เก้า'];
+      const positions = ['', 'สิบ', 'ร้อย', 'พัน', 'หมื่น', 'แสน', 'ล้าน'];
+
+      function readNumber(numStr) {
+        let res = '';
+        const len = numStr.length;
+        for (let i = 0; i < len; i++) {
+          const digit = parseInt(numStr[i]);
+          const pos = (len - i - 1) % 6;
+          if (digit !== 0) {
+            if (pos === 1 && digit === 1) res += '';
+            else if (pos === 1 && digit === 2) res += 'ยี่';
+            else if (pos === 0 && digit === 1 && len > 1 && numStr[len - 2] !== '0') res += 'เอ็ด';
+            else res += digits[digit];
+            res += positions[pos];
+          }
+          if (pos === 0 && (len - i - 1) > 0) {
+            res += 'ล้าน';
+          }
+        }
+        return res;
+      }
+
+      let bahtStr = parseInt(integerPart) === 0 ? 'ศูนย์บาท' : readNumber(integerPart) + 'บาท';
+      if (parseInt(decimalPart) === 0) {
+        return bahtStr + 'ถ้วน';
+      } else {
+        return bahtStr + readNumber(decimalPart) + 'สตางค์';
+      }
+    }
+
+    function openDataModal() {
+      const m = document.getElementById('dataModal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function closeDataModal() {
+      const m = document.getElementById('dataModal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    function populateModalTables() {
+      document.getElementById('modalPolicyTable').innerHTML = `
+        <thead class="bg-slate-100 text-slate-700 font-semibold">
+          <tr><th class="p-2.5">Tier</th><th class="p-2.5">Max Discount</th><th class="p-2.5">Credit Term</th><th class="p-2.5">Special Condition</th></tr>
+        </thead>
+        <tbody class="divide-y divide-slate-200">
+          ${DB.creditPolicy.map(p => `<tr><td class="p-2.5 font-bold">${p.tier}</td><td class="p-2.5">${p.max_discount_pct * 100}%</td><td class="p-2.5">${p.credit_term_days}</td><td class="p-2.5">${p.special_condition}</td></tr>`).join('')}
+        </tbody>
+      `;
+
+      document.getElementById('modalInventoryTable').innerHTML = `
+        <thead class="bg-slate-100 text-slate-700 font-semibold">
+          <tr><th class="p-2.5">SKU</th><th class="p-2.5">Product Name</th><th class="p-2.5 text-right">Price (THB)</th><th class="p-2.5 text-right">Stock</th><th class="p-2.5 text-right">Reorder Pt</th><th class="p-2.5 text-right">Lead Time</th></tr>
+        </thead>
+        <tbody class="divide-y divide-slate-200">
+          ${DB.inventory.map(i => `<tr><td class="p-2.5 font-mono">${i.sku_id}</td><td class="p-2.5 font-medium">${i.product_name}</td><td class="p-2.5 text-right">${formatInt(i.unit_price_thb)}</td><td class="p-2.5 text-right font-bold ${i.stock_qty <= i.reorder_point ? 'text-rose-600' : ''}">${formatInt(i.stock_qty)}</td><td class="p-2.5 text-right">${i.reorder_point}</td><td class="p-2.5 text-right">${i.lead_time_days} วัน</td></tr>`).join('')}
+        </tbody>
+      `;
+
+      document.getElementById('modalOrdersTable').innerHTML = `
+        <thead class="bg-slate-100 text-slate-700 font-semibold">
+          <tr><th class="p-2.5">Order ID</th><th class="p-2.5">Customer</th><th class="p-2.5">SKU</th><th class="p-2.5 text-right">Qty</th><th class="p-2.5 text-right">Total (THB)</th><th class="p-2.5">Date</th><th class="p-2.5">Status</th></tr>
+        </thead>
+        <tbody class="divide-y divide-slate-200">
+          ${DB.ordersHistory.map(o => `<tr><td class="p-2.5 font-mono">${o.order_id}</td><td class="p-2.5">${o.customer_id}</td><td class="p-2.5">${o.sku_id}</td><td class="p-2.5 text-right">${o.qty}</td><td class="p-2.5 text-right">${formatInt(o.total_amount_thb)}</td><td class="p-2.5">${o.order_date}</td><td class="p-2.5">${o.fulfillment_status}</td></tr>`).join('')}
+        </tbody>
+      `;
+    }
+
+    window.addEventListener('DOMContentLoaded', initApp);
+  </script>
+</body>
+</html>
